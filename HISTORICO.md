@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v54** (30/11/2026).
+Versão atual: **v55** (30/11/2026).
 
 ## 23/11/2026
 
@@ -255,3 +255,8 @@ Versão atual: **v54** (30/11/2026).
 - O código dentro do APK agora vai embaralhado, o que dificulta copiar ou alterar o app.
 - Instalação nova não aceita mais códigos antigos vindos dos dados da página.
 - Nenhuma mudança na aparência do app.
+
+### v55 · Logo no visual atual
+- A logo continua a mesma seta, agora com o roxo do topo do app e o laranja dos botões.
+- O traço da seta ficou mais fino e arredondado, igual aos ícones de dentro do app.
+- Ícone novo no celular, na tela de abertura, no PC e na Play Store.

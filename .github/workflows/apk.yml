@@ -108,7 +108,7 @@ jobs:
           for f in glob.glob("res/values*/*.xml"):
               t = open(f).read()
               if "ic_launcher_background" in t:
-                  open(f, "w").write(t.replace("#FFFFFF", "#5B0AA0").replace("#ffffff", "#5B0AA0"))
+                  open(f, "w").write(t.replace("#FFFFFF", "#6A1BD6").replace("#ffffff", "#6A1BD6"))
           PY
           sed -i '0,/^dependencies {/s//dependencies {\n    implementation "com.android.billingclient:billing:8.0.0"/' ../../build.gradle
           grep -n "billingclient" ../../build.gradle
