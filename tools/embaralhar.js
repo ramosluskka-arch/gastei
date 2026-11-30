@@ -1,7 +1,7 @@
 /* Embaralha (minifica) o JavaScript do index.html só na cópia que vai dentro do APK.
    O arquivo do repositório continua legível. Uso: node tools/embaralhar.js entrada.html saida.html */
 const fs = require("fs");
-const { minify } = require("terser");
+const { minify } = require(require.resolve("terser", { paths: [process.cwd(), __dirname] }));
 (async () => {
   const [inp, out] = process.argv.slice(2);
   let html = fs.readFileSync(inp, "utf8");
