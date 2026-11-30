@@ -226,7 +226,8 @@ public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListe
         if (!e.has("legacy")) {
           /* primeira vez nesta versão: guarda o que a pessoa já tinha ativado por código antes */
           JSONObject l = new JSONObject();
-          JSObject in = call.getObject("legacy", new JSObject());
+          /* v54: só quem instalou antes da v53 pode trazer códigos antigos; instalação nova não aceita nada vindo da página */
+          JSObject in = old ? call.getObject("legacy", new JSObject()) : new JSObject();
           l.put("code", in.optString("code", ""));
           l.put("pack", in.optInt("pack", 0));
           JSONArray s = in.optJSONArray("skins");

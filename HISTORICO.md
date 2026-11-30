@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v53** (30/11/2026).
+Versão atual: **v54** (30/11/2026).
 
 ## 23/11/2026
 
@@ -249,3 +249,9 @@ Versão atual: **v53** (30/11/2026).
 - No celular, desinstalar e instalar de novo não dá mais 7 dias grátis.
 - Para quem instala a partir da v53, os 7 dias grátis vêm da assinatura do Google Play, que dá um teste só por conta do Google.
 - Quem já estava no teste grátis continua até o fim, sem mudança.
+
+### v54 · Pronto para a Play Store
+- O backup automático do Android (na nuvem e por cabo) foi desligado. O backup do Gastei em Ajustes › Backup continua igual.
+- O código dentro do APK agora vai embaralhado, o que dificulta copiar ou alterar o app.
+- Instalação nova não aceita mais códigos antigos vindos dos dados da página.
+- Nenhuma mudança na aparência do app.

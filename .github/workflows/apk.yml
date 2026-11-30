@@ -42,6 +42,9 @@ jobs:
           }
           JSON
           # appId e o endereco interno (https://localhost) nunca podem mudar: e onde ficam os dados do app
+          # v54: embaralha o JavaScript só na cópia que vai para o APK (o index.html do repositório continua legível)
+          npm i terser@5.36.0
+          node "$GITHUB_WORKSPACE/tools/embaralhar.js" www/index.html www/index.html
           npx cap add android
           npx cap sync android
       - name: Ícones, tela de abertura e impressão em PDF
@@ -66,6 +69,10 @@ jobs:
           m = m.replace("</application>", rcv + "\n</application>", 1).replace("</manifest>", q + "\n</manifest>", 1)
           perm = '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>'
           m = m.replace("</manifest>", perm + "\n</manifest>", 1).replace("<application", '<application android:requestLegacyExternalStorage="true"', 1)
+          # v54: sem backup automatico do Android (nem na nuvem nem por cabo); o Gastei tem o proprio backup em Ajustes > Backup
+          m = m.replace('android:allowBackup="true"', 'android:allowBackup="false"')
+          if 'android:allowBackup="false"' not in m: m = m.replace("<application", '<application android:allowBackup="false"', 1)
+          if "fullBackupContent" not in m: m = m.replace("<application", '<application android:fullBackupContent="false"', 1)
           if "xmlns:tools" not in m: m = m.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           m = m.replace("</manifest>", '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"/><uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove"/>\n</manifest>', 1)
           open(p, "w").write(m)
@@ -105,6 +112,10 @@ jobs:
           PY
           sed -i '0,/^dependencies {/s//dependencies {\n    implementation "com.android.billingclient:billing:8.0.0"/' ../../build.gradle
           grep -n "billingclient" ../../build.gradle
+          # v54: embaralha o código Java (R8). Mantém só o que o Capacitor procura pelo nome.
+          sed -i "s/minifyEnabled false/minifyEnabled true/; s/proguard-android.txt/proguard-android-optimize.txt/" ../../build.gradle
+          grep -q "minifyEnabled true" ../../build.gradle || { echo "::error::Nao consegui ligar o R8"; exit 1; }
+          cat "$GITHUB_WORKSPACE/android/proguard-gastei.pro" >> ../../proguard-rules.pro
           # versionCode sempre maior que o anterior (minutos desde 2025): o Android so aceita atualizar para um numero maior
           VC=$(( $(date +%s) / 60 - 29000000 ))
           AV=$(grep -o 'APP_VER="[0-9]*"' "$GITHUB_WORKSPACE/index.html" | grep -o '[0-9]\+')
