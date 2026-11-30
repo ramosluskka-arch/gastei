@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v55** (30/11/2026).
+Versão atual: **v56** (30/11/2026).
 
 ## 23/11/2026
 
@@ -260,3 +260,10 @@ Versão atual: **v55** (30/11/2026).
 - A logo continua a mesma seta, agora com o roxo do topo do app e o laranja dos botões.
 - O traço da seta ficou mais fino e arredondado, igual aos ícones de dentro do app.
 - Ícone novo no celular, na tela de abertura, no PC e na Play Store.
+
+### v56 · Categorias de receita e gasto
+- Nova categoria de receita: “Vale-refeição e VA” (também entra para quem já usava o app, sem mexer em nada).
+- Relatórios ganharam “De onde vem a receita”, com valor e % de cada origem, igual aos gastos.
+- Ao lançar um gasto, o botão “Nova categoria” cria uma categoria sua com nome, ícone e cor. O app sugere o ícone pelo nome.
+- 30 ícones para escolher; em Ajustes › Categorias dá para trocar o ícone de qualquer categoria.
+- As categorias agora aparecem com ícone na tela de lançar e nos Relatórios.
