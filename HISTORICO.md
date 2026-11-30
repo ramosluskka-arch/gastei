@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v50** (30/11/2026).
+Versão atual: **v51** (30/11/2026).
 
 ## 23/11/2026
 
@@ -228,3 +228,14 @@ Versão atual: **v50** (30/11/2026).
 - O + laranja fica no centro da barra de baixo, e Ajustes passou para a engrenagem do topo.
 - Caixinhas em cartões, com a primeira em destaque roxo.
 - Quem usava as cores Noite ou Petróleo passa para Carteira. Quem escolheu outra cor ou um tema continua com ela. Nenhum dado muda.
+
+### v51 · Segurança
+- O Premium e os temas só são liberados com compra confirmada pelo Google Play, guardada no lado nativo do app (fora do backup). Mexer no armazenamento do app não libera mais nada.
+- Cada compra do Google Play pode ter a assinatura digital conferida (falta a chave de licença do Play Console).
+- Teste grátis preso à data de instalação; voltar o relógio do celular não estende teste nem código.
+- Códigos de ativação conferidos de novo a cada abertura; na versão da Play Store só vale a compra pelo Google Play.
+- Pacote de 4 temas libera no máximo 4 temas.
+- Senha do app: espera depois de 5 erros e o app some da tela de recentes.
+- Backup restaurado não pode liberar nada nem trazer código escondido.
+- Bloqueio de scripts de fora do app e conferência do leitor de comprovantes baixado da internet.
+

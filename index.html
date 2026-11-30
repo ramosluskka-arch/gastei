@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' blob: data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0A0A0C">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2413,7 +2414,7 @@ var APP_NAME="Gastei";
 var KEY="gastei.v1";
 /* Versão do app e do formato dos dados. A cada versão nova: aumente APP_VER.
    Mudou o formato dos dados? aumente DATA_VER e escreva a conversão em migrate(). Nunca apague dados antigos. */
-var APP_VER="50",DATA_VER=2,UPD=null;
+var APP_VER="51",DATA_VER=2,UPD=null;
 var DEFAULT_CATS=[
   {k:"alimentacao",n:"Alimentação",c:"#E8792B"},{k:"mercado",n:"Mercado",c:"#1F9D62"},{k:"transporte",n:"Transporte",c:"#2F7FE0"},
   {k:"casa",n:"Casa",c:"#8B5CF6"},{k:"contas",n:"Contas",c:"#C99A06"},{k:"saude",n:"Saúde",c:"#E0457B"},
@@ -3063,17 +3064,25 @@ $("#bkRestore").addEventListener("click",function(){
   if(!o||!Array.isArray(o.items)){toast("Cole o texto de uma cópia válida");return}
   arm(this,function(){restoreData(o);$("#bkTxt").value=""});
 });
+/* backup vindo de fora: só aceita os campos conhecidos de cada caixinha, com o tipo certo */
+function cleanGoal(g){var N=function(v){v=+v;return isFinite(v)?v:0},D=function(v){return typeof v==="string"&&/^\d{4}-\d\d(-\d\d)?$/.test(v)?v:undefined};
+  var o={id:String(g.id).slice(0,40),n:String(g.n).slice(0,40),target:Math.round(N(g.target)),mon:Math.round(N(g.mon)),auto:!!g.auto};
+  if(g.lastAuto)o.lastAuto=D(g.lastAuto)||String(g.lastAuto).slice(0,10);if(D(g.due))o.due=g.due;
+  o.h=Array.isArray(g.h)?g.h.filter(function(x){return x&&D(x.d)}).map(function(x){return{d:x.d,v:Math.round(N(x.v))}}):[];
+  if(g.r&&(g.r.t==="cdi"||g.r.t==="aa"))o.r={t:g.r.t,p:N(g.r.p)};if(g.ry)o.ry=N(g.ry);if(D(g.rl))o.rl=g.rl;
+  if(g.rd&&D(g.rd.d))o.rd={d:g.rd.d,v:N(g.rd.v)};if(g.rm&&typeof g.rm.m==="string")o.rm={m:g.rm.m.slice(0,7),v:N(g.rm.v)};
+  if(typeof g.hit==="string"||typeof g.hit==="number")o.hit=g.hit;return o}
 function restoreData(o){
     try{localStorage.setItem(KEY+".antes-de-restaurar",JSON.stringify(S))}catch(e){}
     if(Array.isArray(o.cats)&&o.cats.length)S.cats=o.cats.filter(function(c){return c&&c.k&&c.n}).map(function(c){return{k:String(c.k),n:String(c.n).slice(0,20),c:/^#[0-9a-f]{6}$/i.test(c.c)?c.c:"#7A8696",b:c.b>0?Math.round(c.b):0}});
     if(!S.cats.some(function(c){return c.k==="outros"}))S.cats.push({k:"outros",n:"Outros",c:"#7A8696"});
     if(Array.isArray(o.icats)&&o.icats.length)S.icats=o.icats.filter(function(c){return c&&c.k&&c.n}).map(function(c){return{k:String(c.k),n:String(c.n).slice(0,20),c:/^#[0-9a-f]{6}$/i.test(c.c)?c.c:"#7A8696"}});
-    if(Array.isArray(o.recs))S.recs=o.recs.filter(function(r){return r&&r.id&&r.v>0&&r.day&&r.from});
+    if(Array.isArray(o.recs))S.recs=o.recs.filter(function(r){return r&&r.id&&r.v>0&&r.day&&r.from}).map(function(r){var x={};for(var k in r)if(Object.prototype.hasOwnProperty.call(r,k))x[k]=typeof r[k]==="string"?r[k].slice(0,60):typeof r[k]==="number"||typeof r[k]==="boolean"?r[k]:undefined;x.v=Math.round(+r.v)||0;return x});
     if(o.recDone&&typeof o.recDone==="object")S.recDone=o.recDone;
     var keys={},ikeys={};S.cats.forEach(function(c){keys[c.k]=1});S.icats.forEach(function(c){ikeys[c.k]=1});
     S.items=o.items.filter(function(x){return x&&typeof x.v==="number"&&/^\d{4}-\d\d-\d\d$/.test(x.d)}).map(function(x){var ty=x.t==="in"?"in":"out",it={id:String(x.id||uid()),t:ty,v:Math.round(x.v),c:ty==="in"?(ikeys[x.c]?x.c:"outras"):(keys[x.c]?x.c:"outros"),n:String(x.n||"Lançamento").slice(0,60),d:x.d};if(x.p&&PAY(x.p))it.p=x.p;if(x.g)it.g=String(x.g);if(x.rid)it.rid=String(x.rid);return it});
     if(o.meta>0)S.meta=o.meta;if(o.metaMode==="limit"||o.metaMode==="save")S.metaMode=o.metaMode;if(o.saveGoal>0)S.saveGoal=o.saveGoal;if(o.name)S.name=String(o.name).slice(0,30);if(o.wk===0||o.wk===1)S.wk=o.wk;S.onboarded=true;
-    if(Array.isArray(o.goals))S.goals=o.goals.filter(function(g){return g&&g.id&&g.n&&g.target>0});if(o.alertPct>=0)S.alertPct=o.alertPct;
+    if(Array.isArray(o.goals))S.goals=o.goals.filter(function(g){return g&&g.id&&g.n&&g.target>0}).map(cleanGoal);if(o.alertPct>=0)S.alertPct=o.alertPct;
     save();drawCats();drawCatEdit();render();toast("Backup restaurado: "+S.items.length+" lançamentos")}
 $("#wipeBtn").addEventListener("click",function(){arm(this,function(){var old=S.items;S.items=[];save();render();toast("Todos os gastos foram apagados",function(){S.items=old;save();render()})})});
 
@@ -3471,8 +3480,17 @@ var BUY_URL="",SUPPORT_EMAIL="",SITE_URL="https://ramosluskka-arch.github.io/gas
 var TRIAL_DAYS=7,PROD_SUB="gastei_premium",PROD_LIFE="gastei_vitalicio";
 var CODE_KEY={"kty": "EC", "x": "Ed-2MqbOXHstcVH2yGtv1yRe0tK8MSmSRGmlX8F1bBw", "y": "98gRGX1X_ePErNQvCEjp7g0CDQ0tiRmkw15C8HniqdE", "crv": "P-256"};
 var billing={ok:false,checked:false,plans:{},skins:{}},plPlan="anual",plWhy="";
-function trialLeft(){return S.trial?Math.max(0,S.trial+TRIAL_DAYS*864e5-Date.now()):0}
-function codeOk(){return !!(S.premCode&&(!S.premCode.exp||S.premCode.exp>Date.now()))}
+/* ---- segurança (v51) ----
+   ENT = o que o lado nativo do Android conferiu com o Google Play (não vem do armazenamento da página).
+   nowSafe() = hora atual, mas nunca antes do maior horário já visto: voltar o relógio não estende teste nem código. */
+var ENT=null,CODEV={prem:null,sk:[],pk:0,done:false};
+function nowSafe(){var n=Date.now(),m=Math.max(S.clk||0,ENT&&ENT.clk||0);return n<m-36e5?m:n}
+function clkMark(){var n=Date.now();if(n>(S.clk||0)){S.clk=n;return true}return false}
+function trialLeft(){return S.trial?Math.max(0,S.trial+TRIAL_DAYS*864e5-nowSafe()):0}
+function codeTrusted(c){if(!c)return false;if(c.raw)return !CODEV.done||CODEV.prem===c.id;
+  /* código ativado antes da v51 (sem o texto do código guardado) */
+  return !NATIVE||!ENT||(ENT.legacy&&ENT.legacy.code===c.id)}
+function codeOk(){return !!(S.premCode&&codeTrusted(S.premCode)&&(!S.premCode.exp||S.premCode.exp>nowSafe()))}
 function isPrem(){return !!S.premPlay||codeOk()||trialLeft()>0}
 function paidPrem(){return !!S.premPlay||codeOk()}
 var WHY={pdf:"O relatório em PDF faz parte do Premium.",hist:"O histórico completo e a comparação de meses fazem parte do Premium.",cores:"Os estilos de cor fazem parte do Premium.",fixos:"Gastos e receitas fixos fazem parte do Premium.",orc:"O orçamento por categoria faz parte do Premium.",mais:"Tenha o controle completo do seu dinheiro.",fim:"Seu período de teste terminou. Escolha um plano para continuar com todos os recursos."};
@@ -3526,19 +3544,19 @@ function checkCode(raw){
   return crypto.subtle.importKey("jwk",CODE_KEY,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]).then(function(k){return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},k,sig,data)}).then(function(ok){
     if(!ok||(data[0]!==1&&data[0]!==2))throw"Código inválido. Verifique se ele foi copiado por completo.";
     var dur=data[2]<<8|data[3],id=Array.prototype.map.call(data.slice(4),function(x){return(x<16?"0":"")+x.toString(16)}).join("");
-    return{t:data[0],plan:data[1],dur:dur,id:id};
+    return{t:data[0],plan:data[1],dur:dur,id:id,raw:t};
   });
 }
 $("#plCodeGo").addEventListener("click",function(){
   var btn=this;btn.disabled=true;$("#plErr").textContent="";
   checkCode($("#plCodeIn").value).then(function(c){
-    if(c.t!==1)throw"Este é um código de tema. Use em Ajustes › Temas.";
+    if(NATIVE&&fromPlay)throw"No app da Play Store, o Premium é liberado só pelo Google Play.";if(c.t!==1)throw"Este é um código de tema. Use em Ajustes › Temas.";
     var used=S.usedCodes.indexOf(c.id)>-1;
     if(used&&!(S.premCode&&S.premCode.id===c.id))throw"Este código já foi usado neste aparelho.";
     if(S.premCode&&S.premCode.id===c.id&&!codeOk())throw"Este código já venceu.";
     if(!used)S.usedCodes.push(c.id);
     var base=codeOk()&&S.premCode.exp?S.premCode.exp:Date.now();
-    S.premCode={id:c.id,plan:c.plan,exp:c.dur?base+c.dur*864e5:0,at:Date.now()};
+    S.premCode={id:c.id,plan:c.plan,exp:c.dur?base+c.dur*864e5:0,at:Date.now(),raw:c.raw};CODEV.prem=c.id;
     save();applyPrem();applyTheme();render();drawPlans();$("#plCodeIn").value="";$("#plCode").hidden=true;
     toast(c.dur?"Premium ativado até "+new Date(S.premCode.exp).toLocaleDateString("pt-BR"):"Premium vitalício ativado");buzz([10,40,10]);
   }).catch(function(m){$("#plErr").textContent=typeof m==="string"?m:"Não foi possível validar o código."}).then(function(){btn.disabled=false});
@@ -3546,7 +3564,8 @@ $("#plCodeGo").addEventListener("click",function(){
 /* ---- Google Play Billing (app Android) ---- */
 function bcall(m,o,ms){var C=window.Capacitor;var pr;try{pr=C.Plugins&&C.Plugins.GasteiBilling&&C.Plugins.GasteiBilling[m]?C.Plugins.GasteiBilling[m](o||{}):C.nativePromise("GasteiBilling",m,o||{})}catch(e){return Promise.reject(e)}
   if(!ms)return pr;return Promise.race([pr,new Promise(function(_,rj){setTimeout(function(){rj("tempo")},ms)})])}
-function takePurchases(list,authoritative){
+function takePurchases(list,authoritative,ent){
+  if(NATIVE){if(ent)entSet(ent);return}
   skInit();var sk=[],pack=false;(list||[]).forEach(function(p){if(p.state!==1)return;(p.products||[]).forEach(function(id){if(id===SKPACK)pack=true;else if(String(id).indexOf(SKP)===0)sk.push(String(id).slice(SKP.length))})});
   if(authoritative){S.skinPlay=sk;S.skinPack=pack?1:0}else{sk.forEach(function(k){if(S.skinPlay.indexOf(k)<0)S.skinPlay.push(k)});if(pack)S.skinPack=1}
   var life=false,sub=false;(list||[]).forEach(function(p){if(p.state!==1)return;(p.products||[]).forEach(function(id){if(id===PROD_LIFE)life=true;if(id===PROD_SUB)sub=true})});
@@ -3556,22 +3575,41 @@ function takePurchases(list,authoritative){
 function billingInit(redraw){
   if(!NATIVE)return;
   bcall("source",{},4000).then(function(r){fromPlay=/com\.android\.vending|com\.google\.android\.feedback/.test(r&&r.installer||"");if(redraw&&!$("#plansDlg").hidden)drawPlans()}).catch(function(){});
-  bcall("restore",{},9000).then(function(r){takePurchases(r.purchases,r.ok);return bcall("products",{},9000)}).then(function(r){
+  bcall("restore",{},9000).then(function(r){takePurchases(r.purchases,r.ok,r.ent);return bcall("products",{},9000)}).then(function(r){
     (r.plans||[]).forEach(function(p){if(p.id===SKPACK||String(p.id).indexOf(SKP)===0){billing.skins[p.id]=p;return}var k=p.id===PROD_LIFE?"vitalicio":/anual|year|ano/i.test(p.plan||"")?"anual":"mensal";if(p.trial||!billing.plans[k])billing.plans[k]=p});
     billing.ok=Object.keys(billing.plans).length>0;
   }).catch(function(){}).then(function(){billing.checked=true;if(redraw&&!$("#plansDlg").hidden)drawPlans()});
 }
+/* aplica o estado conferido pelo lado nativo: Premium e temas do Google Play, teste grátis e códigos antigos */
+function entSet(e){if(!NATIVE||!e)return;ENT=e;skInit();clkMark();
+  var age=nowSafe()-(+e.at||0),fresh=e.at>0&&age<(e.life?45:10)*864e5,freshT=e.at>0&&age<45*864e5;
+  S.premPlay=fresh&&(e.life||e.sub)?{life:!!e.life,sub:!!e.sub,at:e.at}:null;
+  S.skinPlay=freshT&&Array.isArray(e.skins)?e.skins.filter(function(k){return SKI[k]!=null}):[];S.skinPack=freshT&&e.pack?1:0;
+  if(e.trial>0)S.trial=e.trial;
+  var L=e.legacy||{},okSk=(Array.isArray(L.skins)?L.skins:[]).concat(CODEV.sk);
+  if(S.premCode&&!codeTrusted(S.premCode))S.premCode=null;
+  S.skinOwn=S.skinOwn.filter(function(k){return okSk.indexOf(k)>-1});
+  S.skinCodePack=Math.min(S.skinCodePack,(+L.pack||0)+CODEV.pk);
+  save();applyPrem();applyTheme()}
+/* confere de novo, a cada abertura, a assinatura dos códigos de ativação guardados */
+function codesVerify(){var jobs=[];skInit();if(!Array.isArray(S.skinCodes))S.skinCodes=[];
+  if(S.premCode&&S.premCode.raw)jobs.push(checkCode(S.premCode.raw).then(function(c){if(c.t===1&&c.id===S.premCode.id)CODEV.prem=c.id}).catch(function(){}));
+  var sk=[],pk=0;S.skinCodes.forEach(function(raw){jobs.push(checkCode(raw).then(function(c){if(c.t!==2)return;if(c.plan===99)SK.forEach(function(s){sk.push(s.k)});else if(c.plan===20)pk++;else if(SK[c.plan-1])sk.push(SK[c.plan-1].k)}).catch(function(){}))});
+  return Promise.all(jobs).then(function(){CODEV.sk=sk;CODEV.pk=pk;CODEV.done=true;
+    if(S.premCode&&S.premCode.raw&&CODEV.prem!==S.premCode.id)S.premCode=null;
+    if(!NATIVE)return;
+    return bcall("state",{trial:S.trial||0,legacy:{code:S.premCode&&!S.premCode.raw?S.premCode.id:"",skins:S.skinOwn,pack:S.skinCodePack}},5000).then(entSet)}).catch(function(){}).then(function(){save();applyPrem();applyTheme();render()})}
 $("#plBuy").addEventListener("click",function(){
   if(!(NATIVE&&billing.ok)){if(BUY_URL)window.open(BUY_URL+(BUY_URL.indexOf("?")>-1?"&":"?")+"plano="+plPlan,"_blank","noopener");return}
   var p=billing.plans[plPlan];if(!p){$("#plErr").textContent="Planos ainda não disponíveis. Tente novamente em instantes.";billingInit(true);return}
   var btn=this;btn.disabled=true;$("#plErr").textContent="";
-  bcall("buy",{id:p.id,token:p.token||""}).then(function(r){takePurchases(r.purchases,false);render();drawPlans();if(paidPrem()){toast("Premium ativado. Obrigado!");buzz([10,40,10])}})
+  bcall("buy",{id:p.id,token:p.token||""}).then(function(r){takePurchases(r.purchases,false,r.ent);render();drawPlans();if(paidPrem()){toast("Premium ativado. Obrigado!");buzz([10,40,10])}})
   .catch(function(e){var m=e&&e.message||String(e);if(!/cancel/i.test(m))$("#plErr").textContent="A compra não foi concluída. Tente novamente."}).then(function(){btn.disabled=false});
 });
 $("#plRetry").addEventListener("click",function(){billing.checked=false;drawPlans();billingInit(true)});
 $("#plManage").addEventListener("click",function(){window.open("https://play.google.com/store/account/subscriptions?sku="+PROD_SUB+"&package=com.gastei.app","_blank","noopener")});
 $("#plRestore").addEventListener("click",function(){var btn=this;btn.disabled=true;
-  bcall("restore",{},12000).then(function(r){takePurchases(r.purchases,r.ok);render();drawPlans();toast(paidPrem()?"Compra restaurada":"Nenhuma compra encontrada nesta conta do Google")}).catch(function(){toast("Não foi possível falar com o Google Play")}).then(function(){btn.disabled=false})});
+  bcall("restore",{},12000).then(function(r){takePurchases(r.purchases,r.ok,r.ent);render();drawPlans();toast(paidPrem()?"Compra restaurada":"Nenhuma compra encontrada nesta conta do Google")}).catch(function(){toast("Não foi possível falar com o Google Play")}).then(function(){btn.disabled=false})});
 /* ---- outros bloqueios ---- */
 $("#recur").addEventListener("change",function(){if(this.checked&&needPrem("fixos"))this.checked=false});
 $("#catEdit").addEventListener("focusin",function(e){if(e.target.dataset&&e.target.dataset.bi!=null&&!isPrem()){e.target.blur();openPlans("orc")}});
@@ -3754,7 +3792,7 @@ document.addEventListener("click",function(e){if(e.target.closest("[data-voice]"
 /* ---------- comprovante por foto (Premium) ---------- */
 var OCR_CDN=window.GASTEI_OCR_CDN||"https://cdn.jsdelivr.net/npm/",ocrLoad=null;
 function loadOCR(){if(window.Tesseract)return Promise.resolve();if(ocrLoad)return ocrLoad;
-  ocrLoad=new Promise(function(ok,no){var sc=document.createElement("script");sc.src=OCR_CDN+"tesseract.js@7.0.0/dist/tesseract.min.js";sc.onload=ok;sc.onerror=function(){ocrLoad=null;no("rede")};document.head.appendChild(sc)});return ocrLoad}
+  ocrLoad=new Promise(function(ok,no){var sc=document.createElement("script");sc.src=OCR_CDN+"tesseract.js@7.0.0/dist/tesseract.min.js";if(!window.GASTEI_OCR_CDN){sc.integrity="sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM";sc.crossOrigin="anonymous"}sc.onload=ok;sc.onerror=function(){ocrLoad=null;no("rede")};document.head.appendChild(sc)});return ocrLoad}
 function ocrBar(t){var b=$("#ocrBar");if(!b){b=document.createElement("div");b.id="ocrBar";b.className="ocrbar";document.body.appendChild(b)}b.hidden=!t;b.textContent=t||""}
 var MON3={jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
 function parseReceipt(txt){
@@ -4142,8 +4180,9 @@ var SK=[
 var SKI={};SK.forEach(function(s,i){SKI[s.k]=i});
 var skPrev="",skPrevT=0,skPrevEnd=0,skCur="";
 function skInit(){if(!Array.isArray(S.usedCodes))S.usedCodes=[];if(!Array.isArray(S.skinOwn))S.skinOwn=[];if(!Array.isArray(S.skinPlay))S.skinPlay=[];if(!Array.isArray(S.skinPick))S.skinPick=[];S.skinPack=S.skinPack?1:0;S.skinCodePack=+S.skinCodePack||0;if(typeof S.skin!=="string")S.skin=""}
-function skOwned(k){skInit();return S.skinOwn.indexOf(k)>-1||S.skinPlay.indexOf(k)>-1||S.skinPick.indexOf(k)>-1}
-function skCredits(){skInit();return Math.max(0,(S.skinPack?4:0)+4*S.skinCodePack-S.skinPick.length)}
+function skPicks(){return S.skinPick.slice(0,(S.skinPack?4:0)+4*S.skinCodePack)}
+function skOwned(k){skInit();return S.skinOwn.indexOf(k)>-1||S.skinPlay.indexOf(k)>-1||skPicks().indexOf(k)>-1}
+function skCredits(){skInit();return Math.max(0,(S.skinPack?4:0)+4*S.skinCodePack-skPicks().length)}
 function skActive(){if(!SK||!S)return"";return skPrev||(S.skin&&SKI[S.skin]!=null&&skOwned(S.skin)?S.skin:"")}
 function applySkin(){if(!SK)return;var r=document.documentElement,k=skActive();
   if(k){applyCust(false);r.setAttribute("data-pal","neon");r.setAttribute("data-theme","dark");r.setAttribute("data-skin",k);
@@ -4161,7 +4200,7 @@ function skDrawList(){skInit();var cr=skCredits(),act=S.skin&&skOwned(S.skin)?S.
   $("#skPackBtn").hidden=!!cr;
   $("#skGrid").innerHTML=SK.map(function(s){var own=skOwned(s.k),on=act===s.k;
     return '<button type="button" class="skc" data-sk="'+s.k+'" aria-current="'+on+'"><img src="'+SKIMG[s.k]+'" alt="" loading="lazy"><b>'+s.n+'</b><span class="st'+(on?" on":own?" own":"")+'">'+(on?"Em uso":own?"Seu":skPriceOf(SKP+s.k,SK_PRICE))+'</span></button>'}).join("");
-  $("#skOff").hidden=!act;$("#skRestore").hidden=!NATIVE}
+  $("#skOff").hidden=!act;$("#skRestore").hidden=!NATIVE;var hc=$("#skHaveCode");if(hc)hc.hidden=NATIVE&&fromPlay}
 function skErr(m){$("#skErr").textContent=m||""}
 function openSkins(k){closeSettings&&!$("#settings").hidden&&closeSettings();skErr("");$("#skDlg").hidden=false;skDrawList();if(k&&SKI[k]!=null)skShow(k);else{$("#skDet").hidden=true;$("#skList").hidden=false}
   if(NATIVE&&!billing.checked)billingInit(false)}
@@ -4185,7 +4224,7 @@ function skBuy(id,btn){skErr("");
   if(!NATIVE){skErr("A compra de temas é feita pelo app Android (Google Play). No computador, use um código de ativação.");$("#skCode").hidden=false;return}
   var p=billing.skins&&billing.skins[id];if(!p){skErr("Os temas ainda não estão disponíveis no Google Play. Tente novamente em instantes.");billing.checked=false;billingInit(false);return}
   btn.disabled=true;
-  bcall("buy",{id:p.id,token:""}).then(function(r){takePurchases(r.purchases,false);
+  bcall("buy",{id:p.id,token:""}).then(function(r){takePurchases(r.purchases,false,r.ent);
     if(id===SKPACK){toast("Pacote liberado! Escolha seus 4 temas");if(skCur&&!skOwned(skCur))skShow(skCur);else{skDrawList();$("#skDet").hidden=true;$("#skList").hidden=false}}
     else{var k=id.slice(SKP.length);if(skOwned(k)){skSet(k);skShow(k)}}
     buzz([10,40,10])})
@@ -4193,14 +4232,14 @@ function skBuy(id,btn){skErr("");
 /* códigos de ativação de tema (para quem compra fora do Google Play) */
 function skCode(){var b=$("#skCodeGo");b.disabled=true;skErr("");
   checkCode($("#skCodeIn").value).then(function(c){
-    if(c.t!==2)throw"Este é um código do Premium. Use em Ajustes › Gastei Premium.";
+    if(NATIVE&&fromPlay)throw"No app da Play Store, os temas são comprados só pelo Google Play.";if(c.t!==2)throw"Este é um código do Premium. Use em Ajustes › Gastei Premium.";
     skInit();if(S.usedCodes.indexOf(c.id)>-1)throw"Este código já foi usado neste aparelho.";
     var msg;
     if(c.plan===99){SK.forEach(function(s){if(S.skinOwn.indexOf(s.k)<0)S.skinOwn.push(s.k)});msg="Todos os temas liberados"}
     else if(c.plan===20){S.skinCodePack++;msg="Pacote liberado! Escolha 4 temas"}
     else if(SK[c.plan-1]){var k=SK[c.plan-1].k;if(S.skinOwn.indexOf(k)<0)S.skinOwn.push(k);S.skin=k;msg="Tema "+SK[c.plan-1].n+" liberado"}
     else throw"Código inválido. Verifique se ele foi copiado por completo.";
-    S.usedCodes.push(c.id);save();applyTheme();render();skDrawList();$("#skCodeIn").value="";$("#skCode").hidden=true;$("#skDet").hidden=true;$("#skList").hidden=false;toast(msg);buzz([10,40,10]);
+    S.usedCodes.push(c.id);if(!Array.isArray(S.skinCodes))S.skinCodes=[];S.skinCodes.push(c.raw);if(c.plan===99)SK.forEach(function(s){CODEV.sk.push(s.k)});else if(c.plan===20)CODEV.pk++;else CODEV.sk.push(SK[c.plan-1].k);save();applyTheme();render();skDrawList();$("#skCodeIn").value="";$("#skCode").hidden=true;$("#skDet").hidden=true;$("#skList").hidden=false;toast(msg);buzz([10,40,10]);
   }).catch(function(m){skErr(typeof m==="string"?m:"Não foi possível validar o código.")}).then(function(){b.disabled=false})}
 $("#skGrid").addEventListener("click",function(e){var b=e.target.closest("[data-sk]");if(b)skShow(b.dataset.sk)});
 $("#skBack").addEventListener("click",function(){skDrawList();$("#skDet").hidden=true;$("#skList").hidden=false;skErr("")});
@@ -4209,14 +4248,14 @@ $("#skDlg").addEventListener("click",function(e){if(e.target===this)closeSkins()
 $("#skUse").addEventListener("click",function(){skSet(skCur);closeSkins()});
 $("#skTry").addEventListener("click",function(){skTry(skCur)});
 $("#skBuy").addEventListener("click",function(){skBuy(SKP+skCur,this)});
-$("#skPick").addEventListener("click",function(){if(!skCredits())return;S.skinPick.push(skCur);skSet(skCur);closeSkins()});
+$("#skPick").addEventListener("click",function(){if(!skCredits()||skOwned(skCur))return;S.skinPick=skPicks();S.skinPick.push(skCur);skSet(skCur);closeSkins()});
 $("#skPack2").addEventListener("click",function(){skBuy(SKPACK,this)});
 $("#skPackBtn").addEventListener("click",function(){skBuy(SKPACK,this)});
 $("#skOff").addEventListener("click",function(){skSet("");skDrawList()});
 $("#skHaveCode").addEventListener("click",function(){var c=$("#skCode");c.hidden=!c.hidden;if(!c.hidden)$("#skCodeIn").focus()});
 $("#skCodeGo").addEventListener("click",skCode);
 $("#skRestore").addEventListener("click",function(){var btn=this;btn.disabled=true;
-  bcall("restore",{},12000).then(function(r){takePurchases(r.purchases,r.ok);skDrawList();toast(S.skinPlay.length||S.skinPack?"Compras de temas restauradas":"Nenhum tema comprado nesta conta do Google")}).catch(function(){toast("Não foi possível falar com o Google Play")}).then(function(){btn.disabled=false})});
+  bcall("restore",{},12000).then(function(r){takePurchases(r.purchases,r.ok,r.ent);skDrawList();toast(S.skinPlay.length||S.skinPack?"Compras de temas restauradas":"Nenhum tema comprado nesta conta do Google")}).catch(function(){toast("Não foi possível falar com o Google Play")}).then(function(){btn.disabled=false})});
 $("#skBarBuy").addEventListener("click",function(){skStop()});
 $("#skBarEnd").addEventListener("click",function(){clearInterval(skPrevT);skPrev="";$("#skBar").hidden=true;applyTheme()});
 $$("[data-skins]").forEach(function(b){b.addEventListener("click",function(){openSkins()})});
@@ -4264,7 +4303,9 @@ function lkDone(){var pin=LK.buf;
   if(LK.mode==="confirm"){if(pin!==LK.first){LK.mode="set";lkBad("As senhas não são iguais. Tente novamente.");return}
     var salt=uid();pinHash(pin,salt).then(function(h){S.pin={h:h,s:salt};save();lockHide();drawLockRow();toast("Senha ativada. Ela será pedida sempre que você abrir o app")});return}
   if(!S.pin){lockHide();return}
-  pinHash(pin,S.pin.s).then(function(h){if(h!==S.pin.h){lkBad("Senha incorreta");return}
+  var F=S.lkF||{n:0,u:0},wait=Math.ceil((F.u-nowSafe())/1e3);if(wait>0){lkBad("Muitas tentativas. Espere "+(wait>90?Math.ceil(wait/60)+" minutos":wait+" segundos")+".");return}
+  pinHash(pin,S.pin.s).then(function(h){if(h!==S.pin.h){F.n=(F.n||0)+1;if(F.n>=5)F.u=nowSafe()+Math.min(9e5,3e4*Math.pow(2,F.n-5));S.lkF=F;save();lkBad(F.n>=5?"Senha incorreta. Muitas tentativas: espere um pouco para tentar de novo.":"Senha incorreta");return}
+    if(S.lkF){delete S.lkF;save()}
     if(LK.mode==="off"){delete S.pin;save();lockHide();drawLockRow();toast("Senha desativada");return}
     lockHide()})}
 $("#lkK").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
@@ -4274,9 +4315,10 @@ $("#lkK").addEventListener("click",function(e){var b=e.target.closest("button");
 $("#lkF").addEventListener("click",function(){lkDraw("Por segurança, a senha não pode ser recuperada. Para voltar a usar o app, reinstale o Gastei e restaure o seu último backup em Ajustes › Backup.",false)});
 document.addEventListener("keydown",function(e){if(lockEl.hidden)return;if(/^[0-9]$/.test(e.key)){var b=$('#lkK [data-n="'+e.key+'"]');b&&b.click()}else if(e.key==="Backspace"){$('#lkK [data-x="back"]').click()}});
 document.addEventListener("visibilitychange",function(){if(!S.pin)return;if(document.visibilityState==="hidden")LK.away=Date.now();else if(LK.away&&Date.now()-LK.away>30000&&lockEl.hidden)lockShow("open")});
-function drawLockRow(){var s=$("#lkS");if(s)s.textContent=S.pin?"Ativado: a senha é pedida ao abrir o app":"Peça uma senha de 4 números ao abrir o app"}
+function lkPrivacy(){if(!NATIVE)return;try{var C=window.Capacitor,o={on:!!(S.pin&&S.pin.h)},pr=C.Plugins&&C.Plugins.GasteiNative&&C.Plugins.GasteiNative.privacy?C.Plugins.GasteiNative.privacy(o):C.nativePromise("GasteiNative","privacy",o);if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+function drawLockRow(){lkPrivacy();var s=$("#lkS");if(s)s.textContent=S.pin?"Ativado: a senha é pedida ao abrir o app":"Peça uma senha de 4 números ao abrir o app"}
 $$("[data-lock]").forEach(function(b){b.addEventListener("click",function(){if(S.pin)lockShow("off");else lockShow("set","Se você esquecer a senha, só poderá voltar a usar o app reinstalando e restaurando um backup.")})});
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&applyYields())render()});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(clkMark())save();if(applyYields())render()});
 function lockBoot(){drawLockRow();drawQHint();if(S.pin&&S.pin.h)lockShow("open")}
 
 /* ---------- resumo do mês que passou (aparece uma vez, nos primeiros dias do mês) ---------- */
@@ -4298,9 +4340,9 @@ function monthSumBoot(){var t=today(),ym=iso(t).slice(0,7);if(S.sumSeen===ym)ret
   if(t.getDate()>10){S.sumSeen=ym;save();return}
   setTimeout(function(){if(!lockEl.hidden||!$("#welcome").hidden||anyModal()){var w=setInterval(function(){if(lockEl.hidden&&$("#welcome").hidden&&!anyModal()){clearInterval(w);if(monthSum()){S.sumSeen=ym;save()}}},1500);return}
     if(monthSum()){S.sumSeen=ym;save()}},1400)}
-window.__v45={monthSum:monthSum,lockShow:lockShow};
+if(window.GASTEI_TEST)window.__v45={monthSum:monthSum,lockShow:lockShow};
 document.body.dataset.tab="home";
-var had=load();if(!S.rem)S.rem={on:false,h:20,m:0};if(!S.alertDone)S.alertDone={};if(!S.cards)S.cards=[];if(!S.goals)S.goals=[];if(!S.ntf)S.ntf={meta:1,fix:1,week:1,box:1,bk:1};if(!S.metaDone)S.metaDone={};if(S.alertPct==null)S.alertPct=0;if(!S.lookV2){S.lookV2=1;S.pal="neon";save()}if(!S.lookCw){S.lookCw=1;if(S.pal==="neon"||S.pal==="teal"||!S.pal)S.pal="carteira";save()}if(!S.trial){S.trial=Date.now();save()}applyAutoBoxes();applyYields();applyRecurring();applyTheme();setTimeout(function(){scheduleReminder(false);checkLaunch()},600);
+var had=load();if(!S.rem)S.rem={on:false,h:20,m:0};if(!S.alertDone)S.alertDone={};if(!S.cards)S.cards=[];if(!S.goals)S.goals=[];if(!S.ntf)S.ntf={meta:1,fix:1,week:1,box:1,bk:1};if(!S.metaDone)S.metaDone={};if(S.alertPct==null)S.alertPct=0;if(!S.lookV2){S.lookV2=1;S.pal="neon";save()}if(!S.lookCw){S.lookCw=1;if(S.pal==="neon"||S.pal==="teal"||!S.pal)S.pal="carteira";save()}if(!S.trial){S.trial=Date.now();save()}if(clkMark())save();codesVerify();applyAutoBoxes();applyYields();applyRecurring();applyTheme();setTimeout(function(){scheduleReminder(false);checkLaunch()},600);
 /* depois de instalar uma versão nova por cima: salva um arquivo de segurança e avisa que está tudo aqui */
 if(UPD){save();setTimeout(function(){var mine=S.items.filter(function(i){return !i.ex}).length;if(!mine)return;
   var txt=backup();try{if(PCN)pcWrite("gastei-antes-da-atualizacao.json",txt);else if(NATIVE)natWrite("gastei-antes-da-atualizacao.json",txt).catch(function(){})}catch(e){}

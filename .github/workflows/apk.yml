@@ -45,9 +45,19 @@ jobs:
           npx cap add android
           npx cap sync android
       - name: Ícones, tela de abertura e impressão em PDF
+        env:
+          PLAY_KEY: ${{ secrets.GASTEI_PLAY_KEY || vars.GASTEI_PLAY_KEY }}
         run: |
           cd build/android/app/src/main
           cp "$GITHUB_WORKSPACE"/android/*.java java/com/gastei/app/
+          # chave pública de licença do Google Play (confere a assinatura de cada compra)
+          if [ -n "$PLAY_KEY" ]; then
+            K=$(printf '%s' "$PLAY_KEY" | tr -d ' \r\n')
+            sed -i "s|__PLAY_KEY__|$K|" java/com/gastei/app/GasteiBillingPlugin.java
+            echo "Chave do Google Play configurada: compras com assinatura conferida."
+          else
+            echo "::warning::Falta a chave pública de licença do Google Play (GASTEI_PLAY_KEY). As compras ainda não têm a assinatura conferida."
+          fi
           cp -r "$GITHUB_WORKSPACE"/android/res/* res/
           python3 - <<'PY2'
           p = "AndroidManifest.xml"; m = open(p).read()

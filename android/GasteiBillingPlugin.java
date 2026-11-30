@@ -11,7 +11,19 @@ import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.PurchasesUpdatedListener;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryPurchasesParams;
+import android.content.pm.PackageInfo;
 import android.os.Build;
+import android.util.Base64;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -33,6 +45,14 @@ import java.util.Map;
  *     gastei_tema_retro, gastei_tema_ouro, gastei_tema_oceano, gastei_tema_galaxia,
  *     gastei_tema_vulcao, gastei_tema_doce, gastei_tema_cafe
  *   - pacote de 4 temas (produto único): gastei_temas_pacote4
+ *
+ * Segurança (v51):
+ *   - Cada compra só vale se a assinatura digital do Google Play conferir com a chave pública
+ *     do app (Play Console › Monetização › Configuração de monetização › Licenciamento).
+ *     A chave entra no lugar de __PLAY_KEY__ na hora de gerar o APK (segredo GASTEI_PLAY_KEY).
+ *   - O que a pessoa comprou fica guardado aqui no lado nativo, num arquivo fora do backup do
+ *     Android (noBackupFilesDir). O app não confia mais no que está salvo no armazenamento da página.
+ *   - O início do teste grátis fica preso à data em que o app foi instalado.
  */
 @CapacitorPlugin(name = "GasteiBilling")
 public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListener {
@@ -43,6 +63,175 @@ public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListe
   private BillingClient client;
   private PluginCall pendingBuy;
   private final Map<String, ProductDetails> details = new HashMap<>();
+  static final String PLAY_KEY = "__PLAY_KEY__";
+  static final String ENT_FILE = "gastei-ent.json";
+
+  private static String playKey() {
+    return PLAY_KEY.startsWith("__") ? "" : PLAY_KEY.replaceAll("\\s", "");
+  }
+
+  /* Confere a assinatura do Google Play. Sem a chave configurada, não há como conferir. */
+  private boolean signed(Purchase p) {
+    String k = playKey();
+    if (k.isEmpty()) return true;
+    try {
+      PublicKey pub = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Base64.decode(k, Base64.DEFAULT)));
+      Signature sig = Signature.getInstance("SHA1withRSA");
+      sig.initVerify(pub);
+      sig.update(p.getOriginalJson().getBytes(StandardCharsets.UTF_8));
+      return sig.verify(Base64.decode(p.getSignature(), Base64.DEFAULT));
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
+  private boolean valid(Purchase p) {
+    return p.getPurchaseState() == Purchase.PurchaseState.PURCHASED
+        && getContext().getPackageName().equals(p.getPackageName())
+        && signed(p);
+  }
+
+  private File entFile() {
+    return new File(getContext().getNoBackupFilesDir(), ENT_FILE);
+  }
+
+  private synchronized JSONObject readEnt() {
+    try {
+      File f = entFile();
+      if (!f.exists()) return null;
+      byte[] b = new byte[(int) f.length()];
+      FileInputStream in = new FileInputStream(f);
+      int n = 0;
+      while (n < b.length) {
+        int r = in.read(b, n, b.length - n);
+        if (r < 0) break;
+        n += r;
+      }
+      in.close();
+      return new JSONObject(new String(b, 0, n, StandardCharsets.UTF_8));
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  private synchronized void writeEnt(JSONObject o) {
+    try {
+      File f = entFile();
+      File t = new File(f.getPath() + ".tmp");
+      FileOutputStream out = new FileOutputStream(t);
+      out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+      out.close();
+      if (!t.renameTo(f)) {
+        f.delete();
+        t.renameTo(f);
+      }
+    } catch (Exception e) {}
+  }
+
+  private long installTime() {
+    try {
+      PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+      return pi.firstInstallTime;
+    } catch (Exception e) {
+      return 0;
+    }
+  }
+
+  /* Atualiza o que foi comprado. authoritative = lista completa vinda do Google Play. */
+  private synchronized JSONObject updateEnt(List<Purchase> valid, boolean authoritative) {
+    JSONObject e = readEnt();
+    if (e == null) e = new JSONObject();
+    try {
+      boolean sub = authoritative ? false : e.optBoolean("sub");
+      boolean life = authoritative ? false : e.optBoolean("life");
+      boolean pack = authoritative ? false : e.optBoolean("pack");
+      JSONArray old = e.optJSONArray("skins");
+      List<String> skins = new ArrayList<>();
+      if (!authoritative && old != null) for (int i = 0; i < old.length(); i++) skins.add(old.optString(i));
+      for (Purchase p : valid) {
+        for (String id : p.getProducts()) {
+          if (SUB.equals(id)) sub = true;
+          else if (LIFE.equals(id)) life = true;
+          else if (PACK.equals(id)) pack = true;
+          else if (id.startsWith("gastei_tema_")) {
+            String k = id.substring("gastei_tema_".length());
+            if (!skins.contains(k)) skins.add(k);
+          }
+        }
+      }
+      e.put("sub", sub);
+      e.put("life", life);
+      e.put("pack", pack);
+      e.put("skins", new JSONArray(skins));
+      if (authoritative || !valid.isEmpty()) e.put("at", System.currentTimeMillis());
+      writeEnt(e);
+    } catch (Exception x) {}
+    return e;
+  }
+
+  private JSObject entOut(JSONObject e) {
+    JSObject o = new JSObject();
+    if (e == null) e = new JSONObject();
+    o.put("sub", e.optBoolean("sub"));
+    o.put("life", e.optBoolean("life"));
+    o.put("pack", e.optBoolean("pack"));
+    JSArray sk = new JSArray();
+    JSONArray a = e.optJSONArray("skins");
+    if (a != null) for (int i = 0; i < a.length(); i++) sk.put(a.optString(i));
+    o.put("skins", sk);
+    o.put("at", e.optLong("at", 0));
+    o.put("trial", e.optLong("trial", 0));
+    o.put("clk", e.optLong("clk", 0));
+    o.put("signed", !playKey().isEmpty());
+    JSONObject l = e.optJSONObject("legacy");
+    JSObject lo = new JSObject();
+    if (l != null) {
+      lo.put("code", l.optString("code", ""));
+      lo.put("pack", l.optInt("pack", 0));
+      JSArray ls = new JSArray();
+      JSONArray la = l.optJSONArray("skins");
+      if (la != null) for (int i = 0; i < la.length(); i++) ls.put(la.optString(i));
+      lo.put("skins", ls);
+    }
+    o.put("legacy", lo);
+    return o;
+  }
+
+  /* Estado confiável: compras conferidas, início do teste e o maior horário já visto (contra relógio voltado). */
+  @PluginMethod
+  public void state(final PluginCall call) {
+    JSONObject e;
+    synchronized (this) {
+      e = readEnt();
+      boolean first = e == null;
+      if (first) e = new JSONObject();
+      try {
+        long now = System.currentTimeMillis();
+        long inst = installTime();
+        long js = call.getData().optLong("trial", 0);
+        long tr = e.optLong("trial", 0);
+        long t = Long.MAX_VALUE;
+        if (tr > 0) t = Math.min(t, tr);
+        if (inst > 0) t = Math.min(t, inst);
+        if (js > 0) t = Math.min(t, js);
+        if (t == Long.MAX_VALUE || t > now) t = now;
+        e.put("trial", t);
+        e.put("clk", Math.max(e.optLong("clk", 0), now));
+        if (!e.has("legacy")) {
+          /* primeira vez nesta versão: guarda o que a pessoa já tinha ativado por código antes */
+          JSONObject l = new JSONObject();
+          JSObject in = call.getObject("legacy", new JSObject());
+          l.put("code", in.optString("code", ""));
+          l.put("pack", in.optInt("pack", 0));
+          JSONArray s = in.optJSONArray("skins");
+          l.put("skins", s == null ? new JSONArray() : s);
+          e.put("legacy", l);
+        }
+        writeEnt(e);
+      } catch (Exception x) {}
+    }
+    call.resolve(entOut(e));
+  }
 
   @Override
   public void load() {
@@ -157,10 +346,13 @@ public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListe
     PluginCall c = pendingBuy;
     pendingBuy = null;
     if (r.getResponseCode() == BillingClient.BillingResponseCode.OK && list != null) {
-      JSArray a = handle(list);
+      List<Purchase> ok = new ArrayList<>();
+      JSArray a = handle(list, ok);
+      JSONObject e = updateEnt(ok, false);
       if (c != null) {
         JSObject o = new JSObject();
         o.put("purchases", a);
+        o.put("ent", entOut(e));
         c.resolve(o);
       }
     } else if (c != null) {
@@ -169,9 +361,12 @@ public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListe
     }
   }
 
-  private JSArray handle(List<Purchase> list) {
+  /* Só devolve compras válidas (pagas, deste app e com assinatura do Google conferida). */
+  private JSArray handle(List<Purchase> list, List<Purchase> ok) {
     JSArray a = new JSArray();
     for (Purchase p : list) {
+      if (!valid(p)) continue;
+      ok.add(p);
       JSObject o = new JSObject();
       JSArray ids = new JSArray();
       for (String id : p.getProducts()) ids.put(id);
@@ -212,10 +407,13 @@ public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListe
             (r2, l2) -> {
               List<Purchase> all = new ArrayList<>(l1);
               all.addAll(l2);
+              boolean auth = r1.getResponseCode() == BillingClient.BillingResponseCode.OK
+                  && r2.getResponseCode() == BillingClient.BillingResponseCode.OK;
+              List<Purchase> ok = new ArrayList<>();
               JSObject o = new JSObject();
-              o.put("ok", r1.getResponseCode() == BillingClient.BillingResponseCode.OK
-                  && r2.getResponseCode() == BillingClient.BillingResponseCode.OK);
-              o.put("purchases", handle(all));
+              o.put("ok", auth);
+              o.put("purchases", handle(all, ok));
+              o.put("ent", entOut(auth ? updateEnt(ok, true) : readEnt()));
               call.resolve(o);
             })));
   }

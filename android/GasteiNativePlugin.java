@@ -21,6 +21,21 @@ import java.util.ArrayList;
 @CapacitorPlugin(name = "GasteiNative")
 public class GasteiNativePlugin extends Plugin {
 
+  /* Com a senha do app ligada, a tela do Gastei não aparece na lista de apps recentes. */
+  @PluginMethod
+  public void privacy(final PluginCall call) {
+    final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+    final Activity a = getActivity();
+    a.runOnUiThread(() -> {
+      try {
+        if (Build.VERSION.SDK_INT >= 33) a.setRecentsScreenshotEnabled(!on);
+        else if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+      } catch (Exception e) {}
+      call.resolve();
+    });
+  }
+
   @PluginMethod
   public void notifSettings(PluginCall call) {
     Activity a = getActivity();
