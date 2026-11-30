@@ -12,6 +12,6 @@ Funciona como app no celular (abra o link e escolha "Adicionar à tela inicial")
 
 ## Novidades
 
-Versão atual: **v49** (28/11/2026): detalhes da caixinha (lucro, ROE, rendimento) e rendimento por CDI ou prefixado.
+Versão atual: **v50** (30/11/2026): visual Carteira (cabeçalho roxo, atalhos redondos e + laranja no centro).
 
 Todas as atualizações em ordem: [HISTORICO.md](HISTORICO.md) ou a página [Novidades](https://ramosluskka-arch.github.io/gastei/novidades.html).

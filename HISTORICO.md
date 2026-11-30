@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v49** (28/11/2026).
+Versão atual: **v50** (30/11/2026).
 
 ## 23/11/2026
 
@@ -218,3 +218,13 @@ Versão atual: **v49** (28/11/2026).
 ### v49 · Detalhes da caixinha
 - Rendimento com duas opções claras: "% do CDI" pede só a porcentagem do CDI, e "Prefixado" pede só a taxa ao ano.
 - Tocar numa caixinha abre uma janela com valor total, valor investido, rendimento total, % de lucro, ROE ao ano, quanto rendeu hoje e no mês, taxa e quanto terá em 12 meses.
+
+## 30/11/2026
+
+### v50 · Visual Carteira
+- Visual claro novo, em roxo e laranja, com a fonte Figtree.
+- Início com cabeçalho roxo mostrando o disponível do mês e chips de quanto entrou e saiu.
+- 8 atalhos redondos: novo gasto, nova receita, voz, ler comprovante, nova caixinha, previsão, relatório PDF e histórico.
+- O + laranja fica no centro da barra de baixo, e Ajustes passou para a engrenagem do topo.
+- Caixinhas em cartões, com a primeira em destaque roxo.
+- Quem usava as cores Noite ou Petróleo passa para Carteira. Quem escolheu outra cor ou um tema continua com ela. Nenhum dado muda.

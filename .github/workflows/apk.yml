@@ -84,7 +84,7 @@ jobs:
           for f in glob.glob("res/drawable*/splash.png"):
               W, H = Image.open(f).size
               m = min(W, H) // 3
-              sp = Image.new("RGBA", (W, H), (91, 10, 160, 255))
+              sp = Image.new("RGBA", (W, H), (106, 27, 214, 255))
               ic = legacy.resize((m, m), Image.LANCZOS)
               sp.paste(ic, ((W - m) // 2, (H - m) // 2), ic)
               sp.convert("RGB").save(f)
