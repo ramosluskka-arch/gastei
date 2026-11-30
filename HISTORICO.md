@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v52** (30/11/2026).
+Versão atual: **v53** (30/11/2026).
 
 ## 23/11/2026
 
@@ -245,3 +245,7 @@ Versão atual: **v52** (30/11/2026).
 - Nomes de lançamentos longos quebram em até 2 linhas em vez de cortar; chips de Recebido e Gasto cabem em telas de 360 px.
 - Textos corrigidos: "último dia do mês" em vez de "faltam 0 dias", "% livre" some quando o saldo é negativo, alerta em vermelho acima de 100%, "(automático)" nas caixinhas e descrição de Perfil e meta.
 
+### v53 · Teste grátis não renova ao reinstalar
+- No celular, desinstalar e instalar de novo não dá mais 7 dias grátis.
+- Para quem instala a partir da v53, os 7 dias grátis vêm da assinatura do Google Play, que dá um teste só por conta do Google.
+- Quem já estava no teste grátis continua até o fim, sem mudança.

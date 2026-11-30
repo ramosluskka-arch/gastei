@@ -65,6 +65,8 @@ public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListe
   private final Map<String, ProductDetails> details = new HashMap<>();
   static final String PLAY_KEY = "__PLAY_KEY__";
   static final String ENT_FILE = "gastei-ent.json";
+  /* 30/11/2026 17:30 UTC: instalações a partir daqui não têm teste grátis local (v53) */
+  static final long NO_LOCAL_TRIAL_FROM = 1796059800000L;
 
   private static String playKey() {
     return PLAY_KEY.startsWith("__") ? "" : PLAY_KEY.replaceAll("\\s", "");
@@ -215,6 +217,10 @@ public class GasteiBillingPlugin extends Plugin implements PurchasesUpdatedListe
         if (inst > 0) t = Math.min(t, inst);
         if (js > 0) t = Math.min(t, js);
         if (t == Long.MAX_VALUE || t > now) t = now;
+        /* v53: o teste grátis local só vale para quem instalou antes da v53. Instalação nova (ou reinstalação)
+           não ganha teste local: o teste de 7 dias passa a ser o da assinatura do Google Play (um por conta). */
+        boolean old = inst > 0 ? inst < NO_LOCAL_TRIAL_FROM : (tr > 0 && tr < NO_LOCAL_TRIAL_FROM);
+        if (!old) t = 0;
         e.put("trial", t);
         e.put("clk", Math.max(e.optLong("clk", 0), now));
         if (!e.has("legacy")) {

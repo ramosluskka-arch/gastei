@@ -2560,7 +2560,7 @@ var APP_NAME="Gastei";
 var KEY="gastei.v1";
 /* Versão do app e do formato dos dados. A cada versão nova: aumente APP_VER.
    Mudou o formato dos dados? aumente DATA_VER e escreva a conversão em migrate(). Nunca apague dados antigos. */
-var APP_VER="52",DATA_VER=2,UPD=null;
+var APP_VER="53",DATA_VER=2,UPD=null;
 var DEFAULT_CATS=[
   {k:"alimentacao",n:"Alimentação",c:"#E8792B"},{k:"mercado",n:"Mercado",c:"#1F9D62"},{k:"transporte",n:"Transporte",c:"#2F7FE0"},
   {k:"casa",n:"Casa",c:"#8B5CF6"},{k:"contas",n:"Contas",c:"#C99A06"},{k:"saude",n:"Saúde",c:"#E0457B"},
@@ -3731,7 +3731,7 @@ function entSet(e){if(!NATIVE||!e)return;ENT=e;skInit();clkMark();
   var age=nowSafe()-(+e.at||0),fresh=e.at>0&&age<(e.life?45:10)*864e5,freshT=e.at>0&&age<45*864e5;
   S.premPlay=fresh&&(e.life||e.sub)?{life:!!e.life,sub:!!e.sub,at:e.at}:null;
   S.skinPlay=freshT&&Array.isArray(e.skins)?e.skins.filter(function(k){return SKI[k]!=null}):[];S.skinPack=freshT&&e.pack?1:0;
-  if(e.trial>0)S.trial=e.trial;
+  S.trial=e.trial>0?e.trial:0;
   var L=e.legacy||{},okSk=(Array.isArray(L.skins)?L.skins:[]).concat(CODEV.sk);
   if(S.premCode&&!codeTrusted(S.premCode))S.premCode=null;
   S.skinOwn=S.skinOwn.filter(function(k){return okSk.indexOf(k)>-1});
@@ -4488,7 +4488,7 @@ function monthSumBoot(){var t=today(),ym=iso(t).slice(0,7);if(S.sumSeen===ym)ret
     if(monthSum()){S.sumSeen=ym;save()}},1400)}
 if(window.GASTEI_TEST)window.__v45={monthSum:monthSum,lockShow:lockShow};
 document.body.dataset.tab="home";
-var had=load();if(!S.rem)S.rem={on:false,h:20,m:0};if(!S.alertDone)S.alertDone={};if(!S.cards)S.cards=[];if(!S.goals)S.goals=[];if(!S.ntf)S.ntf={meta:1,fix:1,week:1,box:1,bk:1};if(!S.metaDone)S.metaDone={};if(S.alertPct==null)S.alertPct=0;if(!S.lookV2){S.lookV2=1;S.pal="neon";save()}if(!S.lookCw){S.lookCw=1;if(S.pal==="neon"||S.pal==="teal"||!S.pal)S.pal="carteira";save()}if(!S.trial){S.trial=Date.now();save()}if(clkMark())save();codesVerify();applyAutoBoxes();applyYields();applyRecurring();applyTheme();setTimeout(function(){scheduleReminder(false);checkLaunch()},600);
+var had=load();if(!S.rem)S.rem={on:false,h:20,m:0};if(!S.alertDone)S.alertDone={};if(!S.cards)S.cards=[];if(!S.goals)S.goals=[];if(!S.ntf)S.ntf={meta:1,fix:1,week:1,box:1,bk:1};if(!S.metaDone)S.metaDone={};if(S.alertPct==null)S.alertPct=0;if(!S.lookV2){S.lookV2=1;S.pal="neon";save()}if(!S.lookCw){S.lookCw=1;if(S.pal==="neon"||S.pal==="teal"||!S.pal)S.pal="carteira";save()}if(!S.trial&&!NATIVE){S.trial=Date.now();save()}if(clkMark())save();codesVerify();applyAutoBoxes();applyYields();applyRecurring();applyTheme();setTimeout(function(){scheduleReminder(false);checkLaunch()},600);
 /* depois de instalar uma versão nova por cima: salva um arquivo de segurança e avisa que está tudo aqui */
 if(UPD){save();setTimeout(function(){var mine=S.items.filter(function(i){return !i.ex}).length;if(!mine)return;
   var txt=backup();try{if(PCN)pcWrite("gastei-antes-da-atualizacao.json",txt);else if(NATIVE)natWrite("gastei-antes-da-atualizacao.json",txt).catch(function(){})}catch(e){}
