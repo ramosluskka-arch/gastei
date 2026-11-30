@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v51** (30/11/2026).
+Versão atual: **v52** (30/11/2026).
 
 ## 23/11/2026
 
@@ -238,4 +238,10 @@ Versão atual: **v51** (30/11/2026).
 - Senha do app: espera depois de 5 erros e o app some da tela de recentes.
 - Backup restaurado não pode liberar nada nem trazer código escondido.
 - Bloqueio de scripts de fora do app e conferência do leitor de comprovantes baixado da internet.
+
+### v52 · Temas no visual Carteira e textos revisados
+- Os 10 temas pagos agora usam o layout novo: cabeçalho com o disponível, atalhos redondos, cartões e o + no centro da barra, com as cores, fontes e fundos de cada tema.
+- Com um tema ativo, Ajustes fica na engrenagem do topo, como no visual Carteira.
+- Nomes de lançamentos longos quebram em até 2 linhas em vez de cortar; chips de Recebido e Gasto cabem em telas de 360 px.
+- Textos corrigidos: "último dia do mês" em vez de "faltam 0 dias", "% livre" some quando o saldo é negativo, alerta em vermelho acima de 100%, "(automático)" nas caixinhas e descrição de Perfil e meta.
 
