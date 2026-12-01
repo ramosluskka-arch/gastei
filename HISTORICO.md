@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v57** (01/12/2026).
+Versão atual: **v58** (01/12/2026).
 
 ## 23/11/2026
 
@@ -277,3 +277,9 @@ Versão atual: **v57** (01/12/2026).
 - Os 10 temas pagos usam o layout Carteira em todas as abas (Lançamentos, Planejar, Relatórios, Histórico e Ajustes), com as cores, fontes e fundos de cada tema.
 - O visual antigo (estilo Noite antigo e as telas das cores antigas) foi removido do app.
 - Temas comprados, códigos, cores escolhidas e todos os dados continuam iguais.
+
+### v58 · Limpeza do código
+- Removidos estilos sem uso (formulário antigo de caixinha, campos de dia que não existem mais) e 61 regras de estilo que eram sempre sobrescritas por outra igual mais abaixo. O visual ficou idêntico (conferido elemento por elemento em 92 telas).
+- Removidas sobras: variável sem uso no relatório PDF, a criação da lista do cartão de crédito removido e as duas migrações de cor antigas unidas em uma só.
+- 36 lugares que escondiam erros calados agora anotam o erro no console. Se o aparelho ficar sem espaço para salvar, o app avisa uma vez.
+- Dados, temas comprados, códigos de ativação e Premium continuam iguais.

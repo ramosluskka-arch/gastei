@@ -12,6 +12,6 @@ Funciona como app no celular (abra o link e escolha "Adicionar à tela inicial")
 
 ## Novidades
 
-Versão atual: **v50** (30/11/2026): visual Carteira (cabeçalho roxo, atalhos redondos e + laranja no centro).
+Versão atual: **v58** (01/12/2026): limpeza do código, mesmo visual e mesmos dados.
 
 Todas as atualizações em ordem: [HISTORICO.md](HISTORICO.md) ou a página [Novidades](https://ramosluskka-arch.github.io/gastei/novidades.html).
