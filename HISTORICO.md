@@ -2,7 +2,7 @@
 
 Todas as atualizações do app, da mais antiga para a mais nova.
 
-Versão atual: **v56** (30/11/2026).
+Versão atual: **v57** (01/12/2026).
 
 ## 23/11/2026
 
@@ -267,3 +267,13 @@ Versão atual: **v56** (30/11/2026).
 - Ao lançar um gasto, o botão “Nova categoria” cria uma categoria sua com nome, ícone e cor. O app sugere o ícone pelo nome.
 - 30 ícones para escolher; em Ajustes › Categorias dá para trocar o ícone de qualquer categoria.
 - As categorias agora aparecem com ícone na tela de lançar e nos Relatórios.
+
+## 01/12/2026
+
+### v57 · Cores e temas no visual novo
+- Noite, Petróleo, Rosa magenta, Dark, Pro Blue e Do seu jeito agora usam o mesmo layout do visual Carteira (topo colorido com o disponível, atalhos redondos, + no centro da barra). Só as cores mudam.
+- Petróleo, Rosa magenta, Pro Blue e Do seu jeito aceitam Tema claro, escuro ou automático; Noite e Dark são sempre escuros; Carteira é sempre claro.
+- Do seu jeito: a cor principal pinta o topo do Início e os destaques, a secundária o botão + e os botões de ação, e a terceira os valores positivos. "Restaurar" volta para as cores do Carteira.
+- Os 10 temas pagos usam o layout Carteira em todas as abas (Lançamentos, Planejar, Relatórios, Histórico e Ajustes), com as cores, fontes e fundos de cada tema.
+- O visual antigo (estilo Noite antigo e as telas das cores antigas) foi removido do app.
+- Temas comprados, códigos, cores escolhidas e todos os dados continuam iguais.
